@@ -1,0 +1,63 @@
+file -f -new;
+
+global float $speed = 1.0;
+
+proc createVehicle()
+
+{
+	file -i "VehDemoVehicle.ma"; //this loads the vehicle into the scene
+	group -n wheel wheelFL wheelFR wheelRL wheelRR;
+	parent wheel body;
+
+	expression -o "wheelFL" -s "wheelFL.ry=time*-$speed;"; //this sets the wheels speed
+	expression -o "wheelFR" -s "wheelFR.ry=wheelFL.ry;";   //and then this sets all variables of the other wheels to the front left wheel
+	expression -o "wheelRL" -s "wheelRL.ry=wheelFL.ry;";
+	expression -o "wheelRR" -s "wheelRR.ry=wheelFL.ry;";
+}
+
+proc createEnvironment()
+
+{
+	file -i "VehDemoEnvironment.ma"; //this loads in the environment to the scene
+	parent door garage;
+	setKeyframe -time 0 -value 0 door.rotateX;   //this makes the garage door rotation for opening and closing
+	setKeyframe -time 20 -value 90 door.rotateX;
+	setKeyframe -time 180 -value 0 door.rotateX;
+}
+
+proc createPath() //create's a path
+
+{
+	global float $speed;
+	file -i "VehDemoPath.ma"; //this loads the motionpath into the scene
+	float $curvelength=`arclen path`;
+	$speed=$curvelength/(3.1416); //this sets the speed over the curvelength (pi)
+}
+
+proc applyPathanimation()
+
+{
+	select -r body; //this selects the body
+	select -tgl path; //and then makes the body follow the path for the animation
+	pathAnimation -stu 30 -etu 350 -fa z -ua y -follow on; 
+	playbackOptions -min 1 -max 350;
+}
+
+proc VehicleDemoInterfaceWindow()
+
+{
+	DisplayShadedAndTextured;
+	if(`window -exists CarDemo`) deleteUI car Demo;
+	string $window = `window -rtf true -title "CarDemo"`;
+	columnLayout -columnAttach "both" 20 -rowSpacing 20 -columnWidth 150;
+	button -w 150 -h 25 -label "Make The Jokers car" -c "createVehicle()";
+	button -w 150 -h 25 -label "Make the streets of Gotham" -command "createEnvironment()";
+	button -w 150 -h 25 -label "Set a pathway" -c "createPath()";
+	button -w 150 -h 25 -label "Assign The Path" -c "applyPathanimation()";
+	button -w 150 -h 25 -label "Play" -c "play -state on;";
+	button -w 150 -h 25 -label "Stop" -c "play -state off;";
+	button -label "Exit" -c ("deleteUI -window " + $window);
+	showWindow;
+}
+
+VehicleDemoInterfaceWindow();
